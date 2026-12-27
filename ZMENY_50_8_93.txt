@@ -1,0 +1,14 @@
+ŠKOLNÍ DOBRODRUŽSTVÍ 50.8.93 – OPRAVA DOKONČENÍ AKTUALIZACE
+27. 12. 2026
+
+DŮVOD
+Na telefonu (Galaxy S24, Chrome) visela hláška „Nová verze je stažená. Čekám na potvrzení prohlížeče…“ a tlačítko „Zkontrolovat dokončení“ nic nedělalo.
+
+OPRAVY
+- assets/js/part-27.js, offer(): nabídka „Aktualizovat nyní“ se zobrazí i na stránce, kterou zrovna neřídí service worker (typicky když je aplikace otevřená zároveň z plochy a v kartě Chromu). Dřív funkce potichu skončila a zastavila kontrolu, takže hláška visela.
+- assets/js/part-27.js: po potvrzení se stránka znovu načte, jakmile se nová verze aktivuje, i bez události controllerchange.
+- sw.js, zpráva SKIP_WAITING: čekající worker se aktivuje i poté, co ho Chrome mezitím uspal a znovu spustil. Dřív se ztratil stav „ready“ a tlačítko „Aktualizovat nyní“ nic neudělalo.
+- assets/js/part-27.js, reconcileCompleted(): po první instalaci už se po 6 s neukáže falešná hláška „prohlížeč zatím nepotvrdil připravenost aktualizace“.
+
+DATA
+Profily, výsledky ani cloudová synchronizace se nemění.
