@@ -1,1 +1,1 @@
-window.SDApp=Object.freeze({version:'50.8.92',build:'2026-11-27.92'});
+window.SDApp=Object.freeze({version:'50.8.93',build:'2026-12-27.93'});

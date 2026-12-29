@@ -1,4 +1,5 @@
-/* Školní dobrodružství 50.8.73 – odolné dokončení aktualizací PWA. */
+/* Školní dobrodružství 50.8.73 – odolné dokončení aktualizací PWA.
+ * 50.8.93: nabídka i bez řídicího workeru, reload po aktivaci, bez falešné hlášky po první instalaci. */
 (()=>{'use strict';
 const box=document.getElementById('pwa31bar'),msg=document.getElementById('pwa31msg'),actions=document.getElementById('pwa31actions');
 if(!box||!msg||!actions)return;
@@ -33,6 +34,8 @@ function reconcileCompleted(){
   ]);return;
  }
  if(installing?.state==='installed'&&!navigator.serviceWorker.controller){stopReadyChecks();hide();return;}
+ // 50.8.93: first installation activates by itself (skipWaiting) – nothing to confirm.
+ if(installing&&(installing.state==='activating'||installing.state==='activated')&&!reg?.waiting){stopReadyChecks();hide();return;}
  if(readyPollCount>=12){
    show('Soubory jsou stažené, ale prohlížeč zatím nepotvrdil připravenost aktualizace.',[
     ['Zkontrolovat dokončení',()=>{if(reg?.waiting){offer(reg);return;}reg?.update().then(()=>{if(reg?.waiting)offer(reg)}).catch(err=>diagnostic('update-error',String(err)))}],
@@ -54,10 +57,15 @@ function offer(registration){
  if(!registration?.waiting)return;
  stopReadyChecks();
  const w=registration.waiting;
- if(!navigator.serviceWorker.controller){return;} // first installation: automatic
+ // 50.8.93: only a true first installation (no active worker) activates automatically.
+ // A page without a controller (e.g. another window still holds the old version)
+ // must still get the offer, otherwise the bar hung on "Čekám na potvrzení prohlížeče…".
+ if(!registration.active){hide();return;}
  const ready=()=>{
    updateRequested=true;diagnostic('update','user accepted update');
    show('Aktualizuji aplikaci. Zachovám tvoje profily i výsledky.');
+   // An uncontrolled page gets no reliable controllerchange: reload once the worker is active.
+   w.addEventListener('statechange',()=>{if(w.state==='activated'&&!refreshing){refreshing=true;location.reload();}});
    w.postMessage({type:'SKIP_WAITING'});
  };
  if(offeredWorker===w)return;offeredWorker=w;
@@ -122,6 +130,7 @@ function watch(worker){
     else if(navigator.serviceWorker.controller){show('Stažení dokončeno. Připravuji potvrzení aktualizace.');scheduleReadyChecks();}
     else hide();
   }
+  if(worker.state==='activated' && !reg?.waiting && !updateRequested){stopReadyChecks();hide();}
   if(worker.state==='redundant' && !reg?.waiting){
     stopReadyChecks();show('Aktualizaci se nepodařilo dokončit. Současná verze zůstává funkční.',[
       ['Zkusit znovu',()=>reg?.update().catch(()=>{})],['Zavřít',hide,true]
